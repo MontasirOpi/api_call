@@ -1,7 +1,12 @@
 import 'package:api_call/model/user_model.dart';
-import 'package:api_call/widgets/user_list_item.dart';
 import 'package:flutter/material.dart';
+
 import '../services/api_service.dart';
+import 'widgets/user_form.dart';
+import 'widgets/action_buttons.dart';
+import 'widgets/result_display.dart';
+import 'widgets/users_list.dart';
+import 'user_dialog.dart';
 
 class ApiExampleScreen extends StatefulWidget {
   const ApiExampleScreen({super.key});
@@ -110,25 +115,7 @@ class _ApiExampleScreenState extends State<ApiExampleScreen> {
   void _showUserDialog(User user) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(user.name),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Email: ${user.email}'),
-            if (user.username != null) Text('Username: ${user.username}'),
-            if (user.phone != null) Text('Phone: ${user.phone}'),
-            if (user.website != null) Text('Website: ${user.website}'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      builder: (context) => UserDialog(user: user),
     );
   }
 
@@ -138,104 +125,35 @@ class _ApiExampleScreenState extends State<ApiExampleScreen> {
       appBar: AppBar(
         title: const Text('HTTP Methods Demo'),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchUsers),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _fetchUsers,
+            tooltip: 'Refresh users',
+          ),
         ],
       ),
       body: Column(
         children: [
-          // Create User Form
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Name',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _emailController,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 10),
-                ElevatedButton(
-                  onPressed: _createUser,
-                  child: const Text('Create User (POST)'),
-                ),
-              ],
-            ),
+          UserForm(
+            nameController: _nameController,
+            emailController: _emailController,
+            onCreateUser: _createUser,
           ),
 
-          // Action Buttons
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Wrap(
-              spacing: 8.0,
-              runSpacing: 8.0,
-              children: [
-                ElevatedButton(
-                  onPressed: users.isNotEmpty
-                      ? () => _updateUser(users.first)
-                      : null,
-                  child: const Text('Update First (PUT)'),
-                ),
-                ElevatedButton(
-                  onPressed: users.isNotEmpty
-                      ? () => _patchUser(users.first)
-                      : null,
-                  child: const Text('Patch First (PATCH)'),
-                ),
-                ElevatedButton(
-                  onPressed: users.isNotEmpty
-                      ? () => _deleteUser(users.first.id!)
-                      : null,
-                  child: const Text('Delete First (DELETE)'),
-                ),
-              ],
-            ),
+          ActionButtons(
+            users: users,
+            onUpdateUser: _updateUser,
+            onPatchUser: _patchUser,
+            onDeleteUser: _deleteUser,
           ),
 
-          const SizedBox(height: 16),
+          ResultDisplay(result: result),
 
-          // Result Message
-          if (result.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Text(
-                result,
-                style: TextStyle(
-                  color: result.contains('Error') ? Colors.red : Colors.green,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-
-          const SizedBox(height: 16),
-
-          // Users List
-          Expanded(
-            child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : users.isEmpty
-                ? const Center(child: Text('No users found'))
-                : ListView.builder(
-                    itemCount: users.length,
-                    itemBuilder: (context, index) {
-                      final user = users[index];
-                      return UserListItem(
-                        user: user,
-                        onTap: () => _showUserDialog(user),
-                        onDelete: () => _deleteUser(user.id!),
-                      );
-                    },
-                  ),
+          UsersList(
+            users: users,
+            isLoading: isLoading,
+            onUserTap: _showUserDialog,
+            onDeleteUser: _deleteUser,
           ),
         ],
       ),
